@@ -1,0 +1,205 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MT Go</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: red band header, then 3 business-unit cards, then two live panels side by side (taller app | director view) */
+:root{
+  --red:#e12a26; --red-soft:#fde8e7; --ink:#1a1d22; --ink2:#4a5058; --line:#e4e2e0; --bg:#f6f5f4; --card:#ffffff; --ok:#1f9d55; --warn:#d98a00;
+  --display:"Montserrat",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--red-soft:#3a1716;--ink:#f2f1f0;--ink2:#b5b2ae;--line:#34322f;--bg:#151413;--card:#1f1e1c;color-scheme:dark}}
+:root[data-theme="dark"]{--red-soft:#3a1716;--ink:#f2f1f0;--ink2:#b5b2ae;--line:#34322f;--bg:#151413;--card:#1f1e1c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--display);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--red);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:28px}
+.hero .wrap{padding-block:0;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.hero h1{font-size:clamp(28px,4.2vw,46px);font-weight:900;line-height:1.05;margin:8px 0 0;text-wrap:balance;max-width:760px}
+.hero p{margin:10px 0 0;font-size:16px;font-weight:600;opacity:.92;max-width:640px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;white-space:nowrap}
+h2{font-size:22px;font-weight:900;margin:30px 0 14px}
+.units{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.unit{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.unit .k{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--red)}
+.unit h3{margin:0;font-size:20px;font-weight:900}
+.unit p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.unit .m{margin-top:auto;font-size:13px;font-weight:800;background:var(--red-soft);color:var(--ink);border-radius:8px;padding:7px 10px}
+.base{margin-top:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;font-size:14.5px;font-weight:700}
+.base b{color:var(--red)}
+.panels{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
+/* phone */
+.phone{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px}
+.logo{font-weight:900;font-size:18px}.logo span{color:var(--red)}
+.who{font-size:11.5px;color:var(--ink2);font-weight:700;text-align:right}
+.sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sel button{font:inherit;font-size:12.5px;font-weight:700;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer}
+.sel button.on{background:var(--red);border-color:var(--red);color:#fff}
+.reorder{background:var(--red-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.reorder button{font:inherit;font-size:12px;font-weight:800;background:var(--red);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer}
+.items{display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto}
+.it{display:grid;grid-template-columns:1fr auto;gap:4px 10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.it b{font-size:14px}.it small{color:var(--ink2);font-size:11.5px;font-weight:600}
+.it .pr{font-family:var(--mono);font-weight:700;font-size:13.5px;text-align:right}
+.it button{grid-column:2;font:inherit;font-size:12px;font-weight:800;border:1.5px solid var(--red);color:var(--red);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
+.it button.added{background:var(--red);color:#fff}
+.stock{color:var(--ok);font-weight:800}
+.cart{margin-top:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:grid;gap:6px;font-size:13px;font-weight:700}
+.cart .row{display:flex;justify-content:space-between}
+.cart .eta{color:#7ee2a8}
+.cart button{font:inherit;font-weight:900;font-size:14px;background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px;cursor:pointer}
+.perks{display:flex;gap:6px;margin-top:8px}
+.perks div{flex:1;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:11px;font-weight:700;color:var(--ink2)}
+.perks b{display:block;font-size:15px;color:var(--ink);font-family:var(--mono)}
+/* director */
+.dir{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.dir-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dir-h h3{margin:0;font-size:18px;font-weight:900}
+.live{font-size:12px;font-weight:800;color:var(--ok);display:flex;align-items:center;gap:6px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-family:var(--mono);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;font-weight:700;color:var(--ink2)}
+.kpi.r b{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.box{border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.box h4{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+canvas{width:100%;height:230px;display:block;border-radius:8px;background:var(--bg)}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:92px 1fr 54px;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+.bar .t{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--red);border-radius:6px;transition:width .6s}
+.bar .t i.g{background:var(--ink2)}
+.bar span:last-child{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.feed{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:hidden}
+.fe{display:grid;grid-template-columns:52px 1fr auto;gap:8px;font-size:12.5px;padding:7px 8px;border-radius:8px;background:var(--bg);animation:in .5s}
+@keyframes in{from{transform:translateY(-6px);opacity:.3}}
+.fe .h{font-family:var(--mono);color:var(--ink2)}
+.fe .c{font-weight:800;font-size:11px;border-radius:999px;padding:2px 8px;background:var(--red-soft)}
+.note{font-size:11.5px;color:var(--ink2);font-weight:600;margin-top:14px}
+.plan{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plan div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.plan b{display:block;color:var(--red);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.plan strong{color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (max-width:980px){.panels{grid-template-columns:1fr}.units,.plan{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.phone{max-width:420px;margin:0 auto;width:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@page{size:1280px 1650px;margin:0}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#f6f5f4}.wrap{max-width:1240px;padding-left:20px;padding-right:20px}.units,.plan{grid-template-columns:repeat(3,1fr)!important}.panels{grid-template-columns:380px 1fr!important}.grid2{grid-template-columns:1.25fr 1fr!important}.kpis{grid-template-columns:repeat(4,1fr)!important}.phone{max-width:none;margin:0;width:auto}.items{max-height:none}.feed{max-height:none}h2{break-after:avoid}.panels,.plan{break-inside:avoid}}
+</style>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">MT Motors · concepto para la conversación del 1 de diciembre</div>
+    <h1>Lo que ya funciona se queda. Encima, tres negocios nuevos.</h1>
+    <p>Misma red, mismo inventario, mismas marcas originales. Más canales, más clientes y cada pedido medido de punta a punta.</p>
+  </div>
+  <div class="tag">Ricardo Astorga · datos ilustrativos</div>
+</div></header>
+
+<main class="wrap">
+  <h2>Tres unidades de negocio sobre los activos que ya tienen</h2>
+  <div class="units">
+    <div class="unit"><div class="k">Unidad 1</div><h3>Red MT</h3><p>Refaccionarias y talleres afiliados. Reciben capacitación, imagen, descuentos por volumen y un sistema de compra. Ellos venden más y MT asegura recompra.</p><div class="m">Mide: afiliados activos · recompra mensual · ticket</div></div>
+    <div class="unit"><div class="k">Unidad 2</div><h3>MT Go</h3><p>Un solo canal digital: buscar por moto, pedir, pagar, rastrear y volver a pedir. Lo que hoy pasa por catálogo PDF y WhatsApp, en dos toques.</p><div class="m">Mide: % de pedidos digitales · tiempo de entrega · NPS</div></div>
+    <div class="unit"><div class="k">Unidad 3</div><h3>Club MT</h3><p>Beneficios para mecánicos y repartidores que deciden qué refacción se compra, más crédito al taller para que compre original y no copia.</p><div class="m">Mide: miembros · cartera sana · venta B2C</div></div>
+  </div>
+  <div class="base"><b>Base que no se toca:</b> 10,000 SKU · 3 almacenes (Toluca, Guadalajara, Zapopan) · refacción original Italika, Hero y Benelli · relación de años con talleres y centros de servicio.</div>
+
+  <h2>Así se vería MT Go funcionando</h2>
+  <div class="panels">
+    <section class="phone" aria-label="Vista del taller">
+      <div class="ph-top"><div class="logo">MT<span>Go</span></div><div class="who">Refaccionaria El Álamo<br>Tlaquepaque · Red MT</div></div>
+      <div class="sel" id="motos" role="group" aria-label="Elige la moto"></div>
+      <div class="reorder"><span>Tu pedido de siempre: 6 artículos</span><button id="again" type="button">Volver a pedir</button></div>
+      <div class="items" id="items"></div>
+      <div class="cart">
+        <div class="row"><span id="ccount">0 artículos</span><span id="ctotal">$0</span></div>
+        <div class="row"><span>Entrega</span><span class="eta" id="eta">Hoy antes de las 6:00 pm</span></div>
+        <button id="pay" type="button">Pedir con crédito MT</button>
+      </div>
+      <div class="perks"><div>Crédito disponible<b id="cred">$18,500</b></div><div>Puntos Club MT<b id="pts">2,340</b></div><div>Nivel<b>Oro</b></div></div>
+    </section>
+
+    <section class="dir" aria-label="Vista del director">
+      <div class="dir-h"><h3>Vista del director · hoy</h3><div class="live"><i></i>En vivo</div></div>
+      <div class="kpis">
+        <div class="kpi r"><b id="k1">142</b><span>Pedidos hoy</span></div>
+        <div class="kpi"><b id="k2">$386K</b><span>Venta del día</span></div>
+        <div class="kpi"><b id="k3">94%</b><span>Entregas a tiempo</span></div>
+        <div class="kpi"><b id="k4">61%</b><span>Pedidos digitales</span></div>
+      </div>
+      <div class="grid2">
+        <div class="box"><h4>Pedidos en el mapa · zona metropolitana de Guadalajara</h4><canvas id="map" width="640" height="300"></canvas></div>
+        <div class="box"><h4>Venta por canal</h4><div class="bars" id="bars"></div>
+          <h4 style="margin-top:14px">Últimos pedidos</h4><div class="feed" id="feed"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <h2>Cómo se construye: primero entender, luego probar en chico, luego escalar</h2>
+  <div class="plan">
+    <div><b>Meses 1 a 3</b><strong>Diagnóstico como si la acabáramos de comprar.</strong> Clientes, canales, costo por pedido y tiempos. Con el equipo de siempre, no contra él.</div>
+    <div><b>Meses 3 a 6</b><strong>Pilotos chicos y medibles.</strong> 30 refaccionarias en Red MT, MT Go con los clientes que más compran, Club MT con una flotilla. Se escala solo lo que da retorno.</div>
+    <div><b>Meses 6 a 12</b><strong>Escalar lo que funcionó.</strong> Automatizar el pedido de rutina y llevar la red a otras ciudades donde ya llegan los almacenes.</div>
+  </div>
+  <p class="note">Concepto elaborado por Ricardo Astorga para conversación. Todas las cifras, nombres de clientes, precios y pedidos son ilustrativos; no son datos de MT Motors.</p>
+</main>
+
+<script>
+(function(){
+var motos={"Trabajo 150":[["Balatas delanteras","Disco · original",189],["Kit de arrastre","Cadena + 2 sprockets",640],["Bujía","Resistiva",72],["Aceite 4T 20W-50","1 litro",118],["Llanta 2.75-18","Uso rudo",735],["Filtro de aire","Original",96]],
+"Motoneta 125":[["Banda de transmisión","Original",310],["Rodillos de variador","Juego de 6",165],["Balatas traseras","Tambor",142],["Aceite 4T 10W-40","1 litro",125],["Batería 12V","Libre de mantenimiento",520]],
+"Doble propósito 250":[["Kit de arrastre","Reforzado",890],["Amortiguador trasero","Original",1450],["Filtro de aceite","Original",88],["Cable de clutch","Original",115],["Llanta 3.00-21","Tacos",980]]};
+var cart={},cur="Trabajo 150",sel=document.getElementById("motos"),items=document.getElementById("items");
+function money(n){return "$"+n.toLocaleString("es-MX")}
+Object.keys(motos).forEach(function(m){var b=document.createElement("button");b.type="button";b.textContent=m;b.onclick=function(){cur=m;draw()};sel.appendChild(b)});
+function draw(){[].forEach.call(sel.children,function(b){b.classList.toggle("on",b.textContent===cur)});items.innerHTML="";
+ motos[cur].forEach(function(p){var key=cur+"|"+p[0],d=document.createElement("div");d.className="it";
+ d.innerHTML="<div><b>"+p[0]+"</b><br><small>"+p[1]+" · <span class='stock'>En stock GDL</span></small></div><div class='pr'>"+money(p[2])+"</div>";
+ var b=document.createElement("button");b.type="button";b.textContent=cart[key]?"Agregado":"Agregar";if(cart[key])b.classList.add("added");
+ b.onclick=function(){if(cart[key])delete cart[key];else cart[key]=p[2];draw();sum()};d.appendChild(b);items.appendChild(d)})}
+function sum(){var k=Object.keys(cart),t=k.reduce(function(a,x){return a+cart[x]},0);
+ document.getElementById("ccount").textContent=k.length+(k.length===1?" artículo":" artículos");document.getElementById("ctotal").textContent=money(t);
+ document.getElementById("cred").textContent=money(18500-t);document.getElementById("pts").textContent=(2340+Math.round(t/10)).toLocaleString("es-MX")}
+document.getElementById("again").onclick=function(){motos["Trabajo 150"].forEach(function(p){cart["Trabajo 150|"+p[0]]=p[2]});cur="Trabajo 150";draw();sum()};
+document.getElementById("pay").onclick=function(){var n=Object.keys(cart).length;if(!n)return;var t=Object.keys(cart).reduce(function(a,x){return a+cart[x]},0);
+ addOrder("Refaccionaria El Álamo","MT Go",t,true);cart={};draw();sum();var b=this;b.textContent="Pedido confirmado · llega hoy";setTimeout(function(){b.textContent="Pedir con crédito MT"},2200)};
+draw();sum();
+
+/* director */
+var ch={"Red MT":152,"MT Go":131,"Ejecutivo":71,"Club MT":32},clients=["Taller Moto Rápido","Refacciones Tonalá","Moto Servicio Zapopan","Taller Los Altos","Refaccionaria Chapalita","Flotilla Reparto Centro","Mecánico afiliado #214","Refacciones Las Águilas"],
+pts=[],orders=142,sales=386000,feed=document.getElementById("feed");
+function bars(){var mx=Math.max.apply(null,Object.keys(ch).map(function(k){return ch[k]})),h="";
+ Object.keys(ch).forEach(function(k){h+="<div class='bar'><span>"+k+"</span><span class='t'><i "+(k==="Ejecutivo"?"class='g' ":"")+"style='width:"+(ch[k]/mx*100)+"%'></i></span><span>$"+ch[k]+"K</span></div>"});document.getElementById("bars").innerHTML=h}
+function addOrder(c,canal,amt,mine){orders++;sales+=amt;ch[canal]+=Math.round(amt/1000);
+ document.getElementById("k1").textContent=orders;document.getElementById("k2").textContent="$"+Math.round(sales/1000)+"K";
+ var d=new Date(),e=document.createElement("div");e.className="fe";
+ e.innerHTML="<span class='h'>"+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+"</span><span>"+(mine?"<b>"+c+"</b>":c)+" · "+money(amt)+"</span><span class='c'>"+canal+"</span>";
+ feed.insertBefore(e,feed.firstChild);while(feed.children.length>7)feed.removeChild(feed.lastChild);
+ pts.push({x:mine?.52:.2+Math.random()*.65,y:mine?.62:.18+Math.random()*.68,t:0,mine:mine});bars()}
+var cv=document.getElementById("map"),cx=cv.getContext("2d");
+var hubs=[{n:"Almacén GDL",x:.5,y:.55},{n:"Almacén Zapopan",x:.34,y:.36}];
+for(var i=0;i<40;i++)pts.push({x:.15+Math.random()*.72,y:.15+Math.random()*.72,t:60});
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function frame(){var W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);cx.strokeStyle=css("--line");cx.lineWidth=1;
+ for(var g=0;g<W;g+=40){cx.beginPath();cx.moveTo(g,0);cx.lineTo(g,H);cx.stroke()}for(g=0;g<H;g+=40){cx.beginPath();cx.moveTo(0,g);cx.lineTo(W,g);cx.stroke()}
+ cx.strokeStyle=css("--ink2");cx.globalAlpha=.35;cx.lineWidth=3;cx.beginPath();cx.ellipse(W*.5,H*.52,W*.33,H*.36,0,0,7);cx.stroke();cx.globalAlpha=1;
+ pts.forEach(function(p){p.t++;var hx=hubs[p.x<.42?1:0];if(p.t<40){cx.strokeStyle=css("--red");cx.globalAlpha=(40-p.t)/40;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(hx.x*W,hx.y*H);cx.lineTo(p.x*W,p.y*H);cx.stroke();cx.globalAlpha=1;
+  cx.beginPath();cx.arc(p.x*W,p.y*H,6+p.t/3,0,7);cx.strokeStyle=css("--red");cx.globalAlpha=(40-p.t)/40;cx.stroke();cx.globalAlpha=1}
+  cx.beginPath();cx.arc(p.x*W,p.y*H,p.mine?7:4,0,7);cx.fillStyle=p.mine?css("--ink"):css("--red");cx.fill()});
+ hubs.forEach(function(h){cx.fillStyle=css("--ink");cx.fillRect(h.x*W-7,h.y*H-7,14,14);cx.font="700 13px Montserrat,sans-serif";cx.fillText(h.n,h.x*W+12,h.y*H+5)});
+ if(pts.length>90)pts.splice(0,pts.length-90);requestAnimationFrame(frame)}
+bars();for(i=0;i<6;i++)addOrder(clients[i],["Red MT","MT Go","Ejecutivo","MT Go","Club MT","Red MT"][i],[2350,4120,8900,1780,960,3300][i],false);
+orders=142;sales=386000;document.getElementById("k1").textContent=orders;document.getElementById("k2").textContent="$386K";
+frame();
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(function(){var c=["Red MT","MT Go","MT Go","Ejecutivo","Club MT"][Math.floor(Math.random()*5)];
+ addOrder(clients[Math.floor(Math.random()*clients.length)],c,Math.round((600+Math.random()*6000)/10)*10,false);
+ var k3=92+Math.floor(Math.random()*5),k4=Math.min(78,61+Math.floor(orders/40));document.getElementById("k3").textContent=k3+"%";document.getElementById("k4").textContent=k4+"%"},2600);
+})();
+</script>
+</html>
